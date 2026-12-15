@@ -1,67 +1,181 @@
 :root {
-	color-scheme: dark;
-	--bg: #121212;
-	--surface: #1e1e1e;
-	--border: #333;
-	--text: #e8e8e8;
-	--accent: #c9a24d;
+	--bg: #0d0d0d;
+	--panel: rgba(36, 22, 13, 0.75);
+	--wood: #24160d;
+	--wood-light: #3d2e1e;
+	--text: #e8dcc0;
+	--text-muted: #b8a888;
+	--accent: #c9a46a;
+	--brass: #b08d57;
+	--border: #6e5836;
+	--error: #e08a7a;
+}
+
+* {
+	box-sizing: border-box;
 }
 
 body {
 	margin: 0;
 	background: var(--bg);
 	color: var(--text);
-	font-family: system-ui, sans-serif;
+	font: 17px 'EB Garamond', serif;
+	font-variant-numeric: oldstyle-nums;
 }
 
 a {
 	color: var(--accent);
 }
 
-nav {
-	display: flex;
-	align-items: center;
-	gap: 1rem;
-	padding: 1rem 2rem;
-	background: var(--surface);
-	border-bottom: 1px solid var(--border);
-}
-
-/* margin-right: auto pushes everything after the brand to the right */
-.brand {
-	margin-right: auto;
-	font-weight: bold;
-	text-decoration: none;
-}
-
-form {
-	display: flex;
-	align-items: center;
-	gap: 0.5rem;
-}
-
-input,
-button {
-	padding: 0.4rem 0.8rem;
-	border: 1px solid var(--border);
-	border-radius: 4px;
-	font: inherit;
-}
-
-input {
-	background: var(--bg);
+a:hover {
 	color: var(--text);
 }
 
-button {
-	background: var(--accent);
-	border-color: var(--accent);
-	color: var(--bg);
+button,
+select {
+	font: inherit;
 	cursor: pointer;
 }
 
-main {
-	max-width: 50rem;
-	margin: 2rem auto;
-	padding: 0 2rem;
+/* shared by the navbar and the main frame */
+.panel {
+	max-width: 1000px;
+	margin-inline: auto;
+	background: var(--panel);
+	border: 1px solid var(--border);
+	backdrop-filter: blur(12px);
+	-webkit-backdrop-filter: blur(12px);
+}
+
+/* main frame of every page */
+main.panel {
+	position: relative;
+	margin-block: 56px 80px;
+	padding: clamp(16px, 4vw, 44px);
+	box-shadow: 0 30px 70px rgba(0, 0, 0, 0.7);
+}
+
+.page-title {
+	margin: 0 0 24px;
+	padding-bottom: 12px;
+	border-bottom: 1px solid var(--brass);
+	font-size: 52px;
+	font-weight: 500;
+	font-variant-caps: small-caps;
+	letter-spacing: 0.04em;
+}
+
+.empty {
+	color: var(--text-muted);
+}
+
+.error {
+	color: var(--error);
+}
+
+/* search, filters and the forms of the account pages */
+.filters,
+.form {
+	display: flex;
+	gap: 12px;
+}
+
+.filters {
+	flex-wrap: wrap;
+	margin-bottom: 24px;
+}
+
+.form {
+	flex-direction: column;
+	max-width: 420px;
+}
+
+.form label {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	color: var(--text-muted);
+}
+
+.form .button {
+	align-self: flex-start;
+}
+
+.filters input,
+.filters select,
+.form input {
+	height: 44px;
+	padding: 0 12px;
+	border: 1px solid var(--border);
+	background: var(--wood);
+	color: var(--text);
+	font: inherit;
+}
+
+.filters input {
+	flex: 1 1 260px;
+}
+
+.button {
+	display: inline-block;
+	padding: 9px 24px;
+	background: #5a1f1f;
+	border: 1px solid var(--brass);
+	color: var(--text);
+	font-size: 20px;
+	font-variant-caps: all-small-caps;
+	letter-spacing: 0.14em;
+	text-decoration: none;
+	white-space: nowrap;
+}
+
+.button:hover {
+	background: #6d2828;
+	color: var(--text);
+}
+
+/* tables of works */
+.scroll {
+	overflow-x: auto;
+}
+
+table {
+	width: 100%;
+	min-width: 640px;
+	border-collapse: collapse;
+	text-align: left;
+	font-variant-numeric: lining-nums tabular-nums;
+}
+
+thead {
+	color: var(--accent);
+	font-variant-caps: all-small-caps;
+	letter-spacing: 0.1em;
+}
+
+th,
+td {
+	padding: 14px 8px;
+}
+
+tbody tr {
+	border-top: 1px solid rgba(176, 141, 87, 0.35);
+	transition: background-color 0.15s;
+}
+
+tbody tr:hover {
+	background-color: rgba(232, 220, 192, 0.05);
+}
+
+td.title {
+	font-size: 20px;
+}
+
+td.tag {
+	color: var(--accent);
+	font-style: italic;
+}
+
+.muted {
+	color: var(--text-muted);
 }

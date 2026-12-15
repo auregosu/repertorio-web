@@ -1,26 +1,40 @@
 <script lang="ts">
-    const { data } = $props();
+	const { data, form } = $props()
 </script>
 
-{#if data.user}
-    <h1> Welcome {data.user.username}!</h1>
+<svelte:head>
+	<title>Your lists · Repertorio</title>
+</svelte:head>
 
-    <h2> Create a new list! </h2>
-    <form method="POST">
-        <input type="text" name="listName"  placeholder="List name" required/>
-        <button type="submit">Create List</button>
-    </form>
+<main class="panel">
+	{#if data.user && data.lists}
+		<h1 class="page-title">Welcome {data.user.username}!</h1>
 
-    <h2> Your lists sir... </h2>
-    {#if data.lists.length > 0}
-        <ul>
-            {#each data.lists as item}
-                <li>{item.name}</li>
-            {/each}
-        </ul>
-    {:else}
-        <p> You have no lists yet! </p>
-    {/if}
-{:else}
-    <h1> You're not logged in! </h1>
-{/if}
+		<h2 class="subtitle">Your lists</h2>
+		<ul>
+			{#each data.lists as list (list.id)}
+				<li>{list.name}</li>
+			{/each}
+		</ul>
+
+		<h2 class="subtitle">Create a new list</h2>
+		{#if form?.error}
+			<p class="error">{form.error}</p>
+		{/if}
+		<form class="filters" method="POST">
+			<input name="listName" placeholder="List name" required />
+			<button class="button">Create list</button>
+		</form>
+	{:else}
+		<h1 class="page-title">You're not logged in</h1>
+		<p><a href="/login">Log in</a> to see your lists.</p>
+	{/if}
+</main>
+
+<style>
+	.subtitle {
+		margin: 40px 0 16px;
+		font-size: 28px;
+		font-weight: 500;
+	}
+</style>

@@ -1,25 +1,33 @@
 <script lang="ts">
-	let { form } = $props()
+	const { form } = $props()
 </script>
 
-<h1>Sign up!</h1>
+<svelte:head>
+	<title>Sign up · Repertorio</title>
+</svelte:head>
 
-{#if form?.error}
-	<p>{form.error}</p>
-{/if}
+<main class="panel">
+	<h1 class="page-title">Sign up</h1>
 
-<form method="POST">
-	<label>
-		Email
-		<input name="email" type="email" required>
-	</label>
-	<label>
-		Username
-		<input name="username" required>
-	</label>
-	<label>
-		Password
-		<input name="password" type="password" minlength="8" required>
-	</label>
-	<button>Sign up</button>
-</form>
+	{#if form?.error}
+		<p class="error">{form.error}</p>
+	{/if}
+
+	<form class="form" method="POST">
+		<label>
+			Email
+			<input name="email" type="email" required />
+		</label>
+		<label>
+			Username
+			<input name="username" required />
+		</label>
+		<label>
+			Password
+			<input name="password" type="password" minlength="8" required />
+		</label>
+		<button class="button">Sign up</button>
+	</form>
+
+	<p class="muted">Already have an account? <a href="/login">Log in</a></p>
+</main>
