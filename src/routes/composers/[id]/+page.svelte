@@ -4,7 +4,7 @@
 	import WorksTable from '#lib/components/WorksTable.svelte'
 
 	const { data, form } = $props()
-	const { composer, works, lists } = $derived(data)
+	const { composer, works, movements, lists } = $derived(data)
 	const { bio, portrait } = $derived(composer)
 </script>
 
@@ -19,7 +19,7 @@
 		<p class="error">{form.error}</p>
 	{/if}
 
-	<WorksTable {composer} works={works.items} {lists} />
+	<WorksTable {composer} works={works.items} {movements} {lists} />
 	<Pager page={works.page} limit={works.limit} total={works.total} />
 
 	{#if bio || portrait}

@@ -171,6 +171,12 @@ td.title {
 	font-size: 20px;
 }
 
+/* the movements of an open work are indented under it */
+td.movement {
+	padding-left: 28px;
+	color: var(--text-muted);
+}
+
 td.tag {
 	color: var(--accent);
 	font-style: italic;

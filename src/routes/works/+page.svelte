@@ -1,10 +1,12 @@
 <script lang="ts">
 	import Filters from '#lib/components/Filters.svelte'
+	import OpenToggle from '#lib/components/OpenToggle.svelte'
 	import Pager from '#lib/components/Pager.svelte'
 	import SortHeader from '#lib/components/SortHeader.svelte'
 
 	const { data } = $props()
 	const { items, ...paging } = $derived(data.works)
+	const { movements } = $derived(data)
 </script>
 
 <svelte:head>
@@ -30,12 +32,26 @@
 			<tbody>
 				{#each items as work (work.id)}
 					<tr>
-						<td class="title">{work.title}</td>
+						<td class="title">
+							{#if work.movementCount}
+								<OpenToggle id={work.id} />
+							{/if}
+							{work.title}
+						</td>
 						<td><a href="/composers/{work.composer.id}">{work.composer.shortName}</a></td>
 						<td class="number">{work.number ?? ''}</td>
 						<td class="tag">{work.tag ?? ''}</td>
 						<td>{work.year ?? ''}</td>
 					</tr>
+					{#each movements[work.id] ?? [] as movement (movement.id)}
+						<tr>
+							<td class="title movement">{movement.title}</td>
+							<td></td>
+							<td class="number">{movement.number ?? ''}</td>
+							<td class="tag">{movement.tag ?? ''}</td>
+							<td>{movement.year ?? ''}</td>
+						</tr>
+					{/each}
 				{/each}
 			</tbody>
 		</table>

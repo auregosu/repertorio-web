@@ -1,24 +1,26 @@
-<!-- Used on the composer page (/composers/[id]) below the header. It shows the composer's works with catalogue tabs, sortable columns and a tag filter, and, when logged in, buttons to mark a work as heard, add it to a list or log a listen. -->
+<!-- Used on the composer page (/composers/[id]) below the header. It shows the composer's works with catalogue tabs, sortable columns, a tag filter and a toggle that shows a work's movements, and, when logged in, buttons to mark a work as pending, heard or liked, add it to a list (and remove it again) or log a listen. -->
 <script lang="ts">
 	import { enhance, type SubmitFunction } from '$app/forms'
 	import { goto } from '$app/navigation'
 	import { page } from '$app/state'
+	import OpenToggle from '#lib/components/OpenToggle.svelte'
 	import SortHeader from '#lib/components/SortHeader.svelte'
 	import type { ComposerDetail, ComposerWork, List } from '#lib/types.ts'
 	import { withParams } from '#lib/util.ts'
 
 	// `lists` is null when logged out, and then there are no buttons
+	// `movements` has the movements of the works listed in the URL's `open` (?open=3,7)
 	let {
 		composer,
 		works,
+		movements,
 		lists,
-	}: { composer: ComposerDetail; works: ComposerWork[]; lists: List[] | null } = $props()
-
-	// "Pending", "Heard" and "Liked" have their own buttons, the rest of the lists are for the "Add list" button
-	const pendingList = $derived(lists?.find((list) => list.name === 'Pending'))
-	const heardList = $derived(lists?.find((list) => list.name === 'Heard'))
-	const likedList = $derived(lists?.find((list) => list.name === 'Liked'))
-	const customLists = $derived(lists?.filter((list) => list !== heardList && list !== likedList && list !== pendingList) ?? [])
+	}: {
+		composer: ComposerDetail
+		works: ComposerWork[]
+		movements: Record<number, ComposerWork[]>
+		lists: List[] | null
+	} = $props()
 
 	// The tab is a catalogue id, or "all". Without one the API uses the primary catalogue.
 	const catalogue = $derived(page.url.searchParams.get('catalogue') ?? String(composer.primaryCatalogueId ?? 'all'))
@@ -37,7 +39,7 @@
 	<div class="tabs">
 		{#each tabs as { value, label }}
 			<a
-				href={withParams(page.url, { catalogue: value, tag: null, page: null })}
+				href={withParams(page.url, { catalogue: value, tag: null, page: null, open: null })}
 				aria-current={catalogue === value ? 'page' : undefined}
 			>
 				{label}
@@ -45,6 +47,101 @@
 		{/each}
 	</div>
 {/if}
+
+{#snippet row(work: ComposerWork, isMovement: boolean)}
+	<tr>
+		<td class="number">
+			{#if work.movementCount}
+				<OpenToggle id={work.id} />
+			{/if}
+			{work.number ?? ''}
+		</td>
+		<td class="title" class:movement={isMovement}>{work.title}</td>
+		<td class="muted">{work.nickname ?? '—'}</td>
+		<td class="tag">{work.tag ?? ''}</td>
+		<td>{work.year ?? ''}</td>
+		{#if lists}
+			<td class="actions">
+				<!-- Pending button -->
+				<form method="POST" action={action('mark')} use:enhance>
+					<input type="hidden" name="workId" value={work.id} />
+					<input type="hidden" name="flag" value="pending" />
+					<input type="hidden" name="value" value={String(!work.pending)} />
+					<button class="icon" title="Mark as pending" aria-label="Mark as pending" aria-pressed={work.pending}>
+						<svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2">
+							<circle cx="12" cy="12" r="9" />
+							<path d="M12 7v5l3 2" />
+						</svg>
+					</button>
+				</form>
+				<!-- Heard button -->
+				<form method="POST" action={action('mark')} use:enhance>
+					<input type="hidden" name="workId" value={work.id} />
+					<input type="hidden" name="flag" value="heard" />
+					<input type="hidden" name="value" value={String(!work.heard)} />
+					<button class="icon" title="Mark as heard" aria-label="Mark as heard" aria-pressed={work.heard}>
+						<svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="3">
+							<path d="M4 12l5 5L20 6" />
+						</svg>
+					</button>
+				</form>
+				<!-- Liked button -->
+				<form method="POST" action={action('mark')} use:enhance>
+					<input type="hidden" name="workId" value={work.id} />
+					<input type="hidden" name="flag" value="liked" />
+					<input type="hidden" name="value" value={String(!work.liked)} />
+					<button class="icon" title="Mark as liked" aria-label="Mark as liked" aria-pressed={work.liked}>
+						<svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2">
+							<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />
+						</svg>
+					</button>
+				</form>
+				<!-- Log button -->
+				<form method="POST" action={action('log')} use:enhance>
+					<input type="hidden" name="workId" value={work.id} />
+					<button
+						class="icon log"
+						title="Log a listen"
+						aria-label="Log a listen{work.logCount ? ` (logged ${work.logCount} times)` : ''}"
+					>
+						<svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2">
+							<path d="M4 20h4L19 9l-4-4L4 16z M14 6l4 4" />
+						</svg>
+						{#if work.logCount}
+							<span class="count">{work.logCount}</span>
+						{/if}
+					</button>
+				</form>
+				<!-- Add to list button -->
+				<details class="picker">
+					<summary class="icon" class:active={work.listIds?.length} title="Add to list" aria-label="Add to list">
+						<svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.5">
+							<path d="M12 5v14M5 12h14" />
+						</svg>
+					</summary>
+					<div class="menu">
+						{#each lists as list (list.id)}
+							<!-- the check mark shows the lists the work is in, clicking toggles it -->
+							<form method="POST" action={action('list')} use:enhance={closeMenu}>
+								<input type="hidden" name="workId" value={work.id} />
+								<input type="hidden" name="listId" value={list.id} />
+								{#if work.listIds?.includes(list.id)}
+									<input type="hidden" name="remove" value="1" />
+								{/if}
+								<button aria-pressed={work.listIds?.includes(list.id)}>
+									<span class="check">{work.listIds?.includes(list.id) ? '✓' : ''}</span>
+									{list.name}
+								</button>
+							</form>
+						{:else}
+							<p class="muted">No lists yet. Create one on your <a href="/me">profile</a>.</p>
+						{/each}
+					</div>
+				</details>
+			</td>
+		{/if}
+	</tr>
+{/snippet}
 
 <div class="scroll">
 	<table>
@@ -58,7 +155,7 @@
 						aria-label="Filter by tag"
 						value={page.url.searchParams.get('tag') ?? ''}
 						onchange={(e) =>
-							goto(withParams(page.url, { tag: e.currentTarget.value || null, page: null }))}
+							goto(withParams(page.url, { tag: e.currentTarget.value || null, page: null, open: null }))}
 					>
 						<option value="">Tags</option>
 						{#each composer.formTags as tag}
@@ -71,87 +168,10 @@
 		</thead>
 		<tbody>
 			{#each works as work (work.id)}
-				<tr>
-					<td>{work.number ?? ''}</td>
-					<td class="title">{work.title}</td>
-					<td class="muted">{work.nickname ?? '—'}</td>
-					<td class="tag">{work.tag ?? ''}</td>
-					<td>{work.year ?? ''}</td>
-					{#if lists}
-						<td class="actions">
-							<!-- Pending button -->
-							<form method="POST" action={action('list')} use:enhance>
-								<input type="hidden" name="workId" value={work.id} />
-								<input type="hidden" name="listId" value={pendingList?.id} />
-								{#if work.pending}
-									<input type="hidden" name="remove" value="1" />
-								{/if}
-								<button class="icon" title="Mark as pending" aria-label="Mark as pending" aria-pressed={work.pending}>
-									<svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2">
-										<circle cx="12" cy="12" r="9" />
-										<path d="M12 7v5l3 2" />
-									</svg>
-								</button>
-							</form>
-							<!-- Heard button -->
-							<form method="POST" action={action('list')} use:enhance>
-								<input type="hidden" name="workId" value={work.id} />
-								<input type="hidden" name="listId" value={heardList?.id} />
-								{#if work.heard}
-									<input type="hidden" name="remove" value="1" />
-								{/if}
-								<button class="icon" title="Mark as heard" aria-label="Mark as heard" aria-pressed={work.heard}>
-									<svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="3">
-										<path d="M4 12l5 5L20 6" />
-									</svg>
-								</button>
-							</form>
-							<!-- Liked button -->
-							<form method="POST" action={action('list')} use:enhance>
-								<input type="hidden" name="workId" value={work.id} />
-								<input type="hidden" name="listId" value={likedList?.id} />
-								{#if work.liked}
-									<input type="hidden" name="remove" value="1" />
-								{/if}
-								<button class="icon" title="Mark as liked" aria-label="Mark as liked" aria-pressed={work.liked}>
-									<svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2">
-										<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />
-									</svg>
-								</button>
-							</form>
-							<!-- Log button -->
-							<form method="POST" action={action('log')} use:enhance>
-								<input type="hidden" name="workId" value={work.id} />
-								<button
-									class="icon log"
-									title="Log a listen"
-									aria-label="Log a listen{work.logCount ? ` (logged ${work.logCount} times)` : ''}"
-								>
-									<svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2">
-										<path d="M4 20h4L19 9l-4-4L4 16z M14 6l4 4" />
-									</svg>
-									{#if work.logCount}
-										<span class="count">{work.logCount}</span>
-									{/if}
-								</button>
-							</form>
-							<!-- Add to list button -->
-							<details class="picker">
-								<summary class="icon" class:active={work.listed} title="Add to list" aria-label="Add to list">
-									<svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.5">
-										<path d="M12 5v14M5 12h14" />
-									</svg>
-								</summary>
-								<form class="menu" method="POST" action={action('list')} use:enhance={closeMenu}>
-									<input type="hidden" name="workId" value={work.id} />
-									{#each customLists as list}
-										<button name="listId" value={list.id}>{list.name}</button>
-									{/each}
-								</form>
-							</details>
-						</td>
-					{/if}
-				</tr>
+				{@render row(work, false)}
+				{#each movements[work.id] ?? [] as movement (movement.id)}
+					{@render row(movement, true)}
+				{/each}
 			{:else}
 				<tr>
 					<td colspan={lists ? 6 : 5} class="muted">No works here.</td>
@@ -202,6 +222,10 @@
 
 	td {
 		padding: 8px;
+	}
+
+	.number {
+		white-space: nowrap;
 	}
 
 	/* looks like the other headings, the open list keeps the dark background */
@@ -278,6 +302,20 @@
 		border: 1px solid var(--brass);
 		background: var(--wood);
 		box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+	}
+
+	.menu form {
+		display: contents;
+	}
+
+	.menu p {
+		margin: 0;
+		padding: 8px 14px;
+	}
+
+	.check {
+		display: inline-block;
+		width: 1.2em;
 	}
 
 	.menu button {

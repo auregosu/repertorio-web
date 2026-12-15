@@ -1,5 +1,7 @@
 import { error } from '@sveltejs/kit'
 import { API_URL } from '$app/env/private'
+import type { ComposerWork } from '#lib/types.ts'
+import { openIds } from '#lib/util.ts'
 
 // Calls the API with the user's token, if there is one
 export function api(fetch: typeof globalThis.fetch, token?: string) {
@@ -32,4 +34,20 @@ export async function errorMessage(res: Response) {
 		return error
 	const issue = JSON.parse(error.message)[0]
 	return `${issue.path[0]}: ${issue.message}`
+}
+
+// The movements of the works that are open in the URL (?open=3,7), by work id. Only the works on the page are fetched.
+export async function openMovements(
+	json: <T>(path: string) => Promise<T>,
+	works: { id: number; movementCount: number }[],
+	url: URL,
+	catalogue = '',
+) {
+	const open = openIds(url)
+	const entries = await Promise.all(
+		works
+			.filter((work) => work.movementCount && open.includes(work.id))
+			.map(async (work) => [work.id, await json<ComposerWork[]>(`/works/${work.id}/movements${catalogue}`)] as const),
+	)
+	return Object.fromEntries(entries)
 }

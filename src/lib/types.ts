@@ -35,7 +35,7 @@ export type ComposerDetail = {
 	heardCount: number | null // null when logged out
 }
 
-// heard, listed and logCount are null when logged out
+// pending, liked, heard, listIds and logCount are null when logged out
 export type ComposerWork = {
 	id: number
 	number: string | null
@@ -43,18 +43,24 @@ export type ComposerWork = {
 	nickname: string | null
 	tag: string | null
 	year: number | null
+	movementCount: number // the movements are loaded by GET /works/{id}/movements
 	pending: boolean | null
 	liked: boolean | null
 	heard: boolean | null
-	listed: boolean | null
+	listIds: number[] | null // ids of the user's lists that contain the work
 	logCount: number | null
 }
 
 export type WorkSummary = {
 	id: number
 	title: string
+	nickname: string | null
 	year: number | null
 	tag: string | null
 	number: string | null // with the catalogue name, "BWV 1046"
+	movementCount: number
 	composer: { id: number; shortName: string }
 }
+
+// A favorite work is in a slot from 1 to 4. Empty slots are not returned.
+export type Favorite = { position: number; work: Omit<WorkSummary, 'year' | 'tag' | 'movementCount'> }

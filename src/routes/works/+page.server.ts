@@ -1,5 +1,5 @@
 import type { PageServerLoad } from './$types'
-import { api, query } from '#lib/api.ts'
+import { api, openMovements, query } from '#lib/api.ts'
 import type { Page, Tag, WorkSummary } from '#lib/types.ts'
 
 export const load: PageServerLoad = async ({ url, fetch }) => {
@@ -8,5 +8,5 @@ export const load: PageServerLoad = async ({ url, fetch }) => {
 		json<Page<WorkSummary>>(`/works${query(url)}`),
 		json<Tag[]>('/tags?kind=form'),
 	])
-	return { works, tags }
+	return { works, tags, movements: await openMovements(json, works.items, url) }
 }
